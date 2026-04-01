@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — NutriVision{% endblock %}
+{% block content %}
+<div class="dashboard">
+
+  <!-- Header -->
+  <div class="dash-header">
+    <div>
+      <h1>Hey, <span class="accent">{{ user.username }}</span> 👋</h1>
+      <p class="sub">Here's your nutrition snapshot for today.</p>
+    </div>
+    {% if targets %}
+    <div class="daily-goal-badge">
+      <span class="badge-label">Daily Goal</span>
+      <span class="badge-val">{{ targets.calories }} kcal</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Upload Zone -->
+  <div class="upload-section">
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-inner">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="upload-text">Drop a food photo here</p>
+        <p class="upload-sub">or click to browse</p>
+        <input type="file" id="foodFile" accept="image/*" hidden />
+      </div>
+    </div>
+
+    <!-- Result Card (hidden initially) -->
+    <div class="result-card hidden" id="resultCard">
+      <div class="result-img-wrap">
+        <img id="resultImg" src="" alt="Food" />
+        <div class="result-badge" id="resultBadge"></div>
+      </div>
+      <div class="result-info">
+        <div style="display: flex; gap: 10px; flex-direction: column; margin-bottom: 12px;">
+          <select id="resultFoodSelect" class="form-control form-control-edit"></select>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label for="portionMultiplier" style="color: var(--text2); font-weight: 600; font-size: 0.9rem; text-transform: uppercase;">Portion:</label>
+            <input type="number" id="portionMultiplier" value="1.0" step="0.25" min="0.25" class="form-control" style="width: 80px;">
+          </div>
+        </div>
+        <p id="resultConfidence" class="result-conf"></p>
+        <div class="nutrition-pills" id="nutritionPills"></div>
+        <div style="display: flex; gap: 10px; margin-top: 15px;">
+          <button class="btn-primary" id="confirmFoodBtn" style="flex: 1;">Confirm & Log</button>
+          <button class="btn-secondary" id="logAnotherBtn" style="flex: 1;">Discard</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="uploading-overlay hidden" id="uploadingOverlay">
+      <div class="spinner"></div>
+      <p>Analysing food…</p>
+    </div>
+  </div>
+
+  <!-- Progress Section -->
+  {% if targets %}
+  <div class="progress-section">
+    <h2 class="section-title">Today's Progress</h2>
+    <div class="progress-grid">
+      {% set nutrients = [
+        ('calories', '🔥', 'Calories', 'kcal'),
+        ('protein',  '💪', 'Protein',  'g'),
+        ('carbs',    '⚡', 'Carbs',    'g'),
+        ('fat',      '🥑', 'Fat',      'g'),
+        ('fiber',    '🌿', 'Fiber',    'g'),
+        ('sugar',    '🍬', 'Sugar',    'g'),
+      ] %}
+      {% for key, icon, label, unit in nutrients %}
+      {% set curr = totals.get(key, 0) %}
+      {% set tgt  = targets.get(key, 1) %}
+      {% set pct  = [((curr / tgt) * 100)|round|int, 100]|min %}
+      <div class="progress-card" data-pct="{{ pct }}">
+        <div class="pc-header">
+          <span class="pc-icon">{{ icon }}</span>
+          <span class="pc-label">{{ label }}</span>
+        </div>
+        <div class="pc-values">
+          <span class="pc-curr" id="curr-{{ key }}">{{ curr }}</span>
+          <span class="pc-sep">/</span>
+          <span class="pc-tgt">{{ tgt }} {{ unit }}</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar {% if pct >= 100 %}full{% elif pct >= 75 %}warn{% endif %}"
+               style="width: 0%" data-width="{{ pct }}%"></div>
+        </div>
+        <span class="pc-pct">{{ pct }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="setup-nudge">
+    <span>⚙️</span>
+    <p>Set up your profile to see personalised daily targets.</p>
+    <a href="{{ url_for('profile_setup') }}" class="btn-secondary">Setup Profile →</a>
+  </div>
+  {% endif %}
+
+  <!-- Today's Log -->
+  {% if logs %}
+  <div class="log-section">
+    <h2 class="section-title">Today's Food Log</h2>
+    <div class="log-grid">
+      {% for log in logs %}
+      <div class="log-item">
+        {% if log.image_path %}
+        <img class="log-thumb" src="{{ url_for('static', filename=log.image_path.replace('static/','')) }}" alt="{{ log.food_name }}" onerror="this.style.display='none'"/>
+        {% else %}
+        <div class="log-thumb placeholder">🍽️</div>
+        {% endif %}
+        <div class="log-info">
+          <span class="log-food">{{ log.food_name }}</span>
+          <span class="log-time">{{ log.logged_at.strftime('%I:%M %p') }}</span>
+        </div>
+        <div class="log-cals">{{ log.calories|int }} kcal</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Weekly Chart -->
+  <div class="chart-section">
+    <h2 class="section-title">Weekly Calories</h2>
+    <canvas id="weeklyChart" height="100"></canvas>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

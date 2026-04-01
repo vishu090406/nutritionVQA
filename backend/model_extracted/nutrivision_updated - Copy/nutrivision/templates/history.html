@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}History — NutriVision{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Food <span class="accent">History</span></h1>
+  <p>Your last 50 logged meals</p>
+</div>
+
+<div class="history-table-wrap">
+  {% if logs %}
+  <table class="history-table">
+    <thead>
+      <tr>
+        <th>Image</th>
+        <th>Food</th>
+        <th>Confidence</th>
+        <th>Calories</th>
+        <th>Protein</th>
+        <th>Carbs</th>
+        <th>Fat</th>
+        <th>Date &amp; Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr class="history-row">
+        <td>
+          {% if log.image_path %}
+          <img class="hist-thumb" src="{{ url_for('static', filename=log.image_path.replace('static/','')) }}" alt="{{ log.food_name }}" onerror="this.style.display='none'"/>
+          {% else %}
+          <span class="hist-placeholder">🍽️</span>
+          {% endif %}
+        </td>
+        <td><strong>{{ log.food_name }}</strong></td>
+        <td><span class="conf-badge">{{ log.confidence }}%</span></td>
+        <td>{{ log.calories|int }} kcal</td>
+        <td>{{ log.protein|round(1) }}g</td>
+        <td>{{ log.carbs|round(1) }}g</td>
+        <td>{{ log.fat|round(1) }}g</td>
+        <td class="log-date">{{ log.logged_at.strftime('%b %d, %Y %I:%M %p') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <span>📋</span>
+    <p>No food logs yet. Upload a photo on the dashboard!</p>
+    <a href="{{ url_for('dashboard') }}" class="btn-primary">Go to Dashboard →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

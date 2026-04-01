@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Profile — NutriVision{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Your <span class="accent">Profile</span></h1>
+  <p>We'll calculate your personalised daily nutrition targets.</p>
+</div>
+
+<div class="profile-card">
+  <form method="POST" class="profile-form">
+    <div class="form-grid">
+      <div class="field-group">
+        <label>Age</label>
+        <input type="number" name="age" min="10" max="100" value="{{ user.age or '' }}" placeholder="25" required />
+      </div>
+      <div class="field-group">
+        <label>Gender</label>
+        <select name="gender" required>
+          <option value="">Select…</option>
+          <option value="male" {% if user.gender=='male' %}selected{% endif %}>Male</option>
+          <option value="female" {% if user.gender=='female' %}selected{% endif %}>Female</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Height (cm)</label>
+        <input type="number" name="height" step="0.1" value="{{ user.height_cm or '' }}" placeholder="170" required />
+      </div>
+      <div class="field-group">
+        <label>Weight (kg)</label>
+        <input type="number" name="weight" step="0.1" value="{{ user.weight_kg or '' }}" placeholder="70" required />
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Your Goal</label>
+      <div class="goal-grid">
+        {% set goals = [
+          ('lose_weight','🔥','Lose Weight','Calorie deficit, fat loss'),
+          ('maintain','⚖️','Maintain','Stay at current weight'),
+          ('gain_weight','📈','Gain Weight','Calorie surplus'),
+          ('gain_muscle','💪','Build Muscle','Lean muscle growth')
+        ] %}
+        {% for val, emoji, label, desc in goals %}
+        <label class="goal-card {% if user.goal==val %}selected{% endif %}">
+          <input type="radio" name="goal" value="{{ val }}" {% if user.goal==val %}checked{% endif %} required />
+          <span class="goal-emoji">{{ emoji }}</span>
+          <span class="goal-label">{{ label }}</span>
+          <span class="goal-desc">{{ desc }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Activity Level</label>
+      <select name="activity_level" required>
+        <option value="">Select…</option>
+        <option value="sedentary" {% if user.activity_level=='sedentary' %}selected{% endif %}>Sedentary (desk job, no exercise)</option>
+        <option value="light" {% if user.activity_level=='light' %}selected{% endif %}>Lightly Active (1–3 days/week)</option>
+        <option value="moderate" {% if user.activity_level=='moderate' %}selected{% endif %}>Moderately Active (3–5 days/week)</option>
+        <option value="active" {% if user.activity_level=='active' %}selected{% endif %}>Very Active (6–7 days/week)</option>
+        <option value="very_active" {% if user.activity_level=='very_active' %}selected{% endif %}>Extremely Active (athlete)</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn-primary">Calculate My Targets →</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.goal-card input').forEach(r => {
+  r.addEventListener('change', () => {
+    document.querySelectorAll('.goal-card').forEach(c => c.classList.remove('selected'));
+    r.closest('.goal-card').classList.add('selected');
+  });
+});
+</script>
+{% endblock %}

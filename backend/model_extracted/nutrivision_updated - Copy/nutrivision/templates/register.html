@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Register — NutriVision{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-blob blob-1"></div>
+  <div class="auth-blob blob-2"></div>
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">Nutri<span>Vision</span></div>
+      <p class="auth-sub">Start your nutrition journey today.</p>
+    </div>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="POST" class="auth-form">
+      <div class="field-group">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="johndoe" required />
+      </div>
+      <div class="field-group">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="you@example.com" required />
+      </div>
+      <div class="field-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="min 6 characters" required />
+      </div>
+      <button type="submit" class="btn-primary full-width">Create Account</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in →</a></p>
+  </div>
+</div>
+{% endblock %}
